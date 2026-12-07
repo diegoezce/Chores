@@ -26,6 +26,8 @@ PIN_PADRES = os.environ.get("PARENT_PIN", "")
 DIAS_ATRAS_CHICAS = int(os.environ.get("KIDS_DAYS_BACK", "14"))
 
 cfg = cargar()
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+         "septiembre", "octubre", "noviembre", "diciembre"]
 
 
 def hoy() -> date:
@@ -224,9 +226,13 @@ def resumen(conn=Depends(conn_dep)):
             dias.append({**st, "futuro": d > h})
         mes = points.resumen_mes(conn, cfg, cid, h)
         con_premio = mes["pct"] >= cfg.minimo_premio
+        ant = points.resumen_mes(conn, cfg, cid, h.replace(day=1) - timedelta(days=1))
         out.append({**_resumen_chica(conn, cid), "dias": dias,
-                    "mes": {**mes, "premio": con_premio, "premio_monto": points.monto_premio(premio_mensual(conn), mes, cfg.minimo_premio)}})
-    return {"hoy": db.iso(h), "minimo_premio": cfg.minimo_premio, "premio_mensual": premio_mensual(conn), "chicas": out}
+                    "mes": {**mes, "premio": con_premio, "premio_monto": points.monto_premio(premio_mensual(conn), mes, cfg.minimo_premio)},
+                    "mes_anterior": {**ant, "premio": ant["pct"] >= cfg.minimo_premio,
+                                     "premio_monto": points.monto_premio(premio_mensual(conn), ant, cfg.minimo_premio)}})
+    return {"hoy": db.iso(h), "mes_anterior_nombre": MESES[(h.replace(day=1) - timedelta(days=1)).month - 1],
+            "minimo_premio": cfg.minimo_premio, "premio_mensual": premio_mensual(conn), "chicas": out}
 
 
 def premio_mensual(conn) -> int:

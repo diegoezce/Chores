@@ -160,6 +160,15 @@ def test_resumen_padres_incluye_mes_y_premio(client):
     assert m["minimo_premio"] == 50 and m["chicas"][0]["mes"]["pct"] == 0 and not m["chicas"][0]["mes"]["premio"]
 
 
+def test_resumen_padres_incluye_mes_anterior(client):
+    client.post("/api/padres/login", json={"pin": "4321"})
+    r = client.get("/api/padres/resumen").json()
+    assert r["mes_anterior_nombre"] in ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+                                        "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+    ant = r["chicas"][0]["mes_anterior"]
+    assert {"puntos", "maximo", "pct", "premio", "premio_monto"} <= ant.keys()
+
+
 def test_premio_mensual_configurable(client):
     assert client.put("/api/padres/premio", json={"monto": 1}).status_code == 401
     client.post("/api/padres/login", json={"pin": "4321"})

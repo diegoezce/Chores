@@ -85,6 +85,11 @@ async function main() {
           <div class="stat"><b>${c.mes.pct}%</b>del mes (${c.mes.pct_hasta_hoy}% hasta hoy)</div>
           <div class="stat"><b>${c.mes.premio ? "✅ $" + c.mes.premio_monto.toLocaleString("es-AR") : "⏳ Sin premio"}</b>${c.mes.premio ? "premio del mes" : "mínimo " + r.minimo_premio + "%"}</div>
         </div>
+        <div class="stats mes">
+          <div class="stat"><b>${c.mes_anterior.puntos} / ${c.mes_anterior.maximo}</b>puntos de ${r.mes_anterior_nombre}</div>
+          <div class="stat"><b>${c.mes_anterior.pct}%</b>de ${r.mes_anterior_nombre}</div>
+          <div class="stat"><b>${c.mes_anterior.premio ? "✅ $" + c.mes_anterior.premio_monto.toLocaleString("es-AR") : "⏳ Sin premio"}</b>premio de ${r.mes_anterior_nombre}</div>
+        </div>
         <div class="days">${c.dias.map((d) => {
           const cls = d.futuro ? "fut" : !d.total_tareas ? "libre" : d.completo ? "ok" : d.hechas ? "partial" : "";
           return `<button class="${cls}" data-c="${c.id}" data-f="${d.fecha}">${d.dia_nombre.slice(0, 3)}<b>${d.total_tareas ? d.hechas + "/" + d.total_tareas : "—"}</b>${fl(d.fecha)}</button>`;

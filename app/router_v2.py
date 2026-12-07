@@ -437,11 +437,15 @@ def resumen_padres(dep=Depends(padre_dep)):
         mes = points.resumen_mes_v2(conn, hid, hoy, get_slugs,
                                     familia["puntos_tarea"], familia["puntos_dia"])
         con_premio = mes["pct"] >= familia["minimo_premio_pct"]
+        ant = points.resumen_mes_v2(conn, hid, hoy.replace(day=1) - timedelta(days=1), get_slugs,
+                                    familia["puntos_tarea"], familia["puntos_dia"])
         out.append({
             **_resumen_hijo_v2(conn, hijo, hoy),
             "dias": dias,
             "mes": {**mes, "premio": con_premio,
                     "premio_monto": points.monto_premio(premio_total, mes, familia["minimo_premio_pct"])},
+            "mes_anterior": {**ant, "premio": ant["pct"] >= familia["minimo_premio_pct"],
+                             "premio_monto": points.monto_premio(premio_total, ant, familia["minimo_premio_pct"])},
         })
     return {"hoy": iso(hoy), "minimo_premio": familia["minimo_premio_pct"],
             "premio_mensual": premio_total, "hijos": out}
