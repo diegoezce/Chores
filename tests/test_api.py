@@ -169,6 +169,29 @@ def test_resumen_padres_incluye_mes_anterior(client):
     assert {"puntos", "maximo", "pct", "premio", "premio_monto"} <= ant.keys()
 
 
+def test_mes_historico_navegable(client):
+    assert client.get("/api/padres/mes").status_code == 401
+    client.post("/api/padres/login", json={"pin": "4321"})
+    # sin meses cerrados todavía (la app arrancó este mes)
+    assert client.get("/api/padres/mes").status_code == 400
+    # la app arrancó el 15/8; hoy es 20/10 → meses cerrados: agosto y septiembre
+    conn = sqlite3.connect(f"{main.DATA}/chores.sqlite3")
+    conn.execute("UPDATE meta SET valor='2026-08-15' WHERE clave='inicio'")
+    conn.execute("INSERT INTO completadas VALUES('pili','2026-09-03','poner-la-mesa',10,'x')")
+    conn.execute("INSERT INTO completadas VALUES('pili','2026-08-20','poner-la-mesa',10,'x')")
+    conn.execute("INSERT INTO completadas VALUES('pili','2026-08-21','poner-la-mesa',10,'x')")
+    conn.commit(); conn.close()
+    sep = client.get("/api/padres/mes").json()
+    assert sep["mes"] == "2026-09" and sep["nombre"] == "septiembre 2026"
+    assert sep["anterior"] == "2026-08" and sep["siguiente"] is None
+    assert next(c for c in sep["chicas"] if c["id"] == "pili")["puntos"] == 10
+    ago = client.get("/api/padres/mes?mes=2026-08").json()
+    assert ago["anterior"] is None and ago["siguiente"] == "2026-09"
+    assert next(c for c in ago["chicas"] if c["id"] == "pili")["puntos"] == 20
+    for malo in ("basura", "2026-10", "2026-07"):
+        assert client.get(f"/api/padres/mes?mes={malo}").status_code == 400
+
+
 def test_premio_mensual_configurable(client):
     assert client.put("/api/padres/premio", json={"monto": 1}).status_code == 401
     client.post("/api/padres/login", json={"pin": "4321"})

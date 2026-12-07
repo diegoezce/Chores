@@ -235,6 +235,34 @@ def resumen(conn=Depends(conn_dep)):
             "minimo_premio": cfg.minimo_premio, "premio_mensual": premio_mensual(conn), "chicas": out}
 
 
+@app.get("/api/padres/mes", dependencies=[Depends(requiere_padre)])
+def mes_historico(mes: str | None = None, conn=Depends(conn_dep)):
+    """Puntos de cada chica en un mes cerrado (por defecto el anterior), con navegación."""
+    h = hoy()
+    ultimo = h.replace(day=1) - timedelta(days=1)  # último día del mes anterior
+    try:
+        ini = date.fromisoformat(f"{mes}-01") if mes else ultimo.replace(day=1)
+    except ValueError:
+        raise HTTPException(400, "Mes inválido (usá AAAA-MM)")
+    primero = date.fromisoformat(db.get_meta(conn, "inicio") or db.iso(h)).replace(day=1)
+    if ini > ultimo.replace(day=1) or ini < primero:
+        raise HTTPException(400, "No hay datos de ese mes")
+    fin = (ini + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    anterior = (ini - timedelta(days=1)).replace(day=1)
+    siguiente = fin + timedelta(days=1)
+    premio = premio_mensual(conn)
+    chicas_out = []
+    for cid, c in cfg.chicas.items():
+        m = points.resumen_mes(conn, cfg, cid, fin)
+        chicas_out.append({"id": cid, "nombre": c.nombre, "emoji": db.get_meta(conn, f"emoji:{cid}") or c.emoji,
+                           **m, "premio": m["pct"] >= cfg.minimo_premio,
+                           "premio_monto": points.monto_premio(premio, m, cfg.minimo_premio)})
+    return {"mes": ini.strftime("%Y-%m"), "nombre": f"{MESES[ini.month - 1]} {ini.year}",
+            "anterior": anterior.strftime("%Y-%m") if ini > primero else None,
+            "siguiente": siguiente.strftime("%Y-%m") if ini < ultimo.replace(day=1) else None,
+            "minimo_premio": cfg.minimo_premio, "chicas": chicas_out}
+
+
 def premio_mensual(conn) -> int:
     return int(db.get_meta(conn, "premio_mensual", "0") or 0)
 

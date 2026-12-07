@@ -85,17 +85,13 @@ async function main() {
           <div class="stat"><b>${c.mes.pct}%</b>del mes (${c.mes.pct_hasta_hoy}% hasta hoy)</div>
           <div class="stat"><b>${c.mes.premio ? "✅ $" + c.mes.premio_monto.toLocaleString("es-AR") : "⏳ Sin premio"}</b>${c.mes.premio ? "premio del mes" : "mínimo " + r.minimo_premio + "%"}</div>
         </div>
-        <div class="stats mes">
-          <div class="stat"><b>${c.mes_anterior.puntos} / ${c.mes_anterior.maximo}</b>puntos de ${r.mes_anterior_nombre}</div>
-          <div class="stat"><b>${c.mes_anterior.pct}%</b>de ${r.mes_anterior_nombre}</div>
-          <div class="stat"><b>${c.mes_anterior.premio ? "✅ $" + c.mes_anterior.premio_monto.toLocaleString("es-AR") : "⏳ Sin premio"}</b>premio de ${r.mes_anterior_nombre}</div>
-        </div>
         <div class="days">${c.dias.map((d) => {
           const cls = d.futuro ? "fut" : !d.total_tareas ? "libre" : d.completo ? "ok" : d.hechas ? "partial" : "";
           return `<button class="${cls}" data-c="${c.id}" data-f="${d.fecha}">${d.dia_nombre.slice(0, 3)}<b>${d.total_tareas ? d.hechas + "/" + d.total_tareas : "—"}</b>${fl(d.fecha)}</button>`;
         }).join("")}</div>
       </div>`).join("")}
     <div id="editor"></div>
+    <div class="editor" id="hist-mes"></div>
     <div class="editor"><h3>🏆 Premio mensual</h3>
       <p><small>Monto si hacen el 100% del mes. Con menos, cobran la parte proporcional (60% de los puntos = 60% del premio)${r.minimo_premio ? "; debajo de " + r.minimo_premio + "% no hay premio" : ""}.</small></p>
       <div class="row"><input id="pm" type="number" inputmode="numeric" min="0" step="1" value="${r.premio_mensual}" placeholder="Monto en $"><button class="primary" id="pg">Guardar</button></div>
@@ -132,6 +128,25 @@ async function main() {
   $("#eg").onclick = () => abrir($("#ec").value, $("#ef").value);
   $("#bk").onclick = async () => { try { const x = await api("/api/padres/backup", { method: "POST" }); toast("Backup listo: " + x.archivo); } catch (e) { toast(e.message, true); } };
   if (editando) abrir(editando.c, editando.f, true);
+  verMes(mesVisto);
+}
+
+let mesVisto = null;
+async function verMes(m) {
+  const box = $("#hist-mes");
+  try {
+    const d = await api("/api/padres/mes" + (m ? "?mes=" + m : ""));
+    mesVisto = d.mes;
+    box.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center">
+        <button class="secondary" id="m-ant" ${d.anterior ? "" : "disabled"}>◀</button>
+        <h3 style="margin:0">📅 ${esc(d.nombre)}</h3>
+        <button class="secondary" id="m-sig" ${d.siguiente ? "" : "disabled"}>▶</button></div>
+      ${d.chicas.map((c) => `<div class="erow"><span>${c.emoji} <b>${esc(c.nombre)}</b> · ${c.puntos} / ${c.maximo} pts (${c.pct}%)</span>
+        <b>${c.premio ? "✅ $" + c.premio_monto.toLocaleString("es-AR") : "⏳ Sin premio"}</b></div>`).join("")}
+      <p><small>Premio calculado con el monto mensual configurado hoy${d.minimo_premio ? "; debajo de " + d.minimo_premio + "% no hay premio" : ""}.</small></p>`;
+    if (d.anterior) $("#m-ant").onclick = () => verMes(d.anterior);
+    if (d.siguiente) $("#m-sig").onclick = () => verMes(d.siguiente);
+  } catch (e) { box.innerHTML = "<h3>📅 Meses anteriores</h3><small>" + esc(e.message) + "</small>"; }
 }
 
 async function abrir(c, f, quieto) {
