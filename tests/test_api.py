@@ -154,6 +154,21 @@ def test_padres_agregan_y_quitan_tareas_sin_tocar_el_pasado(client):
     assert client.delete(f"/api/padres/tareas/{tid}").status_code == 404
 
 
+def test_cambiar_color_del_perfil(client):
+    base = client.get("/api/chicas/pili").json()
+    numi0 = client.get("/api/chicas/numi").json()["color"]
+    assert len(base["paleta"]) >= 4
+    nuevo = next(p for p in base["paleta"] if p["color"] != base["color"])
+    r = client.put("/api/chicas/pili/color", json={"color": nuevo["color"]})
+    assert r.status_code == 200 and r.json()["fondo"] == nuevo["fondo"]
+    d = client.get("/api/chicas/pili").json()
+    assert (d["color"], d["fondo"]) == (nuevo["color"], nuevo["fondo"])
+    assert client.get("/api/chicas/numi").json()["color"] == numi0  # solo cambia a ella
+    for malo in ("#123456", "rojo", None):
+        assert client.put("/api/chicas/pili/color", json={"color": malo}).status_code == 400
+    assert client.put("/api/chicas/nadie/color", json={"color": nuevo["color"]}).status_code == 404
+
+
 def test_resumen_padres_incluye_mes_y_premio(client):
     client.post("/api/padres/login", json={"pin": "4321"})
     m = client.get("/api/padres/resumen").json()

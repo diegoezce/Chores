@@ -177,30 +177,39 @@ async function alternar(btn, ev) {
   } finally { st.busy.delete(id); }
 }
 
-/* ---------------- Emoji picker ---------------- */
+/* ---------------- Picker de perfil (icono + color) ---------------- */
 function abrirPickerEmoji() {
   const overlay = document.createElement("div");
   overlay.className = "emo-overlay";
-  overlay.innerHTML = `
+  const pintar = () => {
+    overlay.innerHTML = `
     <div class="emo-panel">
       <p>Elegí tu icono</p>
       <div class="emo-grid">${EMOJIS.map((e) => `<button class="emo-opt${e === st.data.emoji ? " sel" : ""}" data-e="${e}">${e}</button>`).join("")}</div>
-      <button class="emo-cancel">Cancelar</button>
+      <p>Elegí tu color</p>
+      <div class="col-grid">${st.data.paleta.map((p) => `<button class="col-opt${p.color === st.data.color ? " sel" : ""}" data-c="${p.color}" style="--sw:${p.color}" aria-label="Color ${p.color}"></button>`).join("")}</div>
+      <button class="emo-cancel">Listo</button>
     </div>`;
-  document.body.appendChild(overlay);
-  overlay.querySelector(".emo-cancel").onclick = () => overlay.remove();
+    overlay.querySelector(".emo-cancel").onclick = () => overlay.remove();
+    overlay.querySelectorAll(".emo-opt").forEach((btn) => {
+      btn.onclick = () => guardar("emoji", { emoji: btn.dataset.e }, { emoji: btn.dataset.e });
+    });
+    overlay.querySelectorAll(".col-opt").forEach((btn) => {
+      const p = st.data.paleta.find((x) => x.color === btn.dataset.c);
+      btn.onclick = () => guardar("color", { color: p.color }, { color: p.color, fondo: p.fondo });
+    });
+  };
+  const guardar = async (ruta, body, cambios) => {
+    try {
+      await api(`/api/chicas/${st.kid}/${ruta}`, { method: "PUT", body: JSON.stringify(body) });
+      st.data = { ...st.data, ...cambios };
+      render();
+      pintar();
+    } catch (err) { toast(err.message, true); }
+  };
   overlay.onclick = (ev) => { if (ev.target === overlay) overlay.remove(); };
-  overlay.querySelectorAll(".emo-opt").forEach((btn) => {
-    btn.onclick = async () => {
-      const e = btn.dataset.e;
-      overlay.remove();
-      try {
-        await api(`/api/chicas/${st.kid}/emoji`, { method: "PUT", body: JSON.stringify({ emoji: e }) });
-        st.data = { ...st.data, emoji: e };
-        render();
-      } catch (err) { toast(err.message, true); }
-    };
-  });
+  document.body.appendChild(overlay);
+  pintar();
 }
 
 /* ---------------- Router ---------------- */

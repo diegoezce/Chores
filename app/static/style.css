@@ -184,6 +184,10 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 }
 .emo-opt:active { transform: scale(.88); }
 .emo-opt.sel { background: var(--bg); outline: 3px solid var(--c); }
+.col-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.col-opt { height: 40px; border-radius: 50%; background: var(--sw); transition: transform .12s; }
+.col-opt:active { transform: scale(.88); }
+.col-opt.sel { outline: 3px solid var(--ink); outline-offset: 2px; }
 .emo-cancel { color: var(--muted); font-size: .95rem; font-weight: 700; padding: 8px 20px; }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; transition: none !important; } }

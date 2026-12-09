@@ -117,13 +117,22 @@ def _estado_dia(conn, cid: str, dia: date) -> dict:
 
 EMOJIS_VALIDOS = {"🦄","🦊","🦋","🐱","🐶","🐼","🦁","🐸","🌸","⭐","🌈","🦩"}
 
+# color principal -> fondo claro
+PALETA = {
+    "#c2185b": "#fce4f1", "#c2551a": "#fde8d8", "#5b21b6": "#ece9ff", "#0e7490": "#d9f3f8",
+    "#15803d": "#dcf5e3", "#b45309": "#fdf0c8", "#1d4ed8": "#dfe9ff", "#be123c": "#fde2e6",
+}
+
+
 def _resumen_chica(conn, cid: str) -> dict:
     h = hoy()
     c = cfg.chicas[cid]
     lunes = h - timedelta(days=h.weekday())
     emoji = db.get_meta(conn, f"emoji:{cid}") or c.emoji
+    color = db.get_meta(conn, f"color:{cid}")
+    color, fondo = (color, PALETA[color]) if color in PALETA else (c.color, c.fondo)
     return {
-        "id": cid, "nombre": c.nombre, "emoji": emoji, "color": c.color, "fondo": c.fondo,
+        "id": cid, "nombre": c.nombre, "emoji": emoji, "color": color, "fondo": fondo,
         "puntos": points.total(conn, cid),
         "puntos_semana": points.puntos_desde(conn, cid, lunes),
         "racha": points.racha(conn, cfg, cid, h),
@@ -161,6 +170,7 @@ def chica(cid: str, fecha: str | None = None, conn=Depends(conn_dep)):
         "dia": _estado_dia(conn, cid, dia),
         "semana": semana,
         "max_dias_atras": DIAS_ATRAS_CHICAS,
+        "paleta": [{"color": k, "fondo": v} for k, v in PALETA.items()],
     }
 
 
@@ -182,6 +192,16 @@ def cambiar_emoji(cid: str, body: dict = Body(...), conn=Depends(conn_dep)):
         raise HTTPException(400, "Emoji no válido")
     db.set_meta(conn, f"emoji:{cid}", emoji)
     return {"ok": True, "emoji": emoji}
+
+
+@app.put("/api/chicas/{cid}/color")
+def cambiar_color(cid: str, body: dict = Body(...), conn=Depends(conn_dep)):
+    _chica_o_404(cid)
+    color = str(body.get("color", ""))
+    if color not in PALETA:
+        raise HTTPException(400, "Color no válido")
+    db.set_meta(conn, f"color:{cid}", color)
+    return {"ok": True, "color": color, "fondo": PALETA[color]}
 
 
 @app.put("/api/chicas/{cid}/tareas/{tarea}")
